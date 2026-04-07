@@ -4,84 +4,218 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NeuralRoute Globe</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
     html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #060614;
+      width: 100%; height: 100%; overflow: hidden;
+      background: #020c1e;
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: #c8e0ff;
     }
 
-    /* Canvas must be position:absolute and fill the viewport exactly */
+    /* ── CANVAS ── */
     #deck-canvas {
-      position: absolute;
-      top: 0; left: 0;
-      width: 100% !important;
-      height: 100% !important;
+      position: absolute; top: 0; left: 0;
+      width: 100% !important; height: 100% !important;
     }
 
-    /* Globe atmosphere glow behind the canvas */
+    /* ── ATMOSPHERE GLOW ── */
     #atmosphere {
-      position: fixed;
+      position: fixed; pointer-events: none; z-index: 1;
       top: 50%; left: 50%;
       transform: translate(-50%, -50%);
-      width: min(90vw, 90vh);
-      height: min(90vw, 90vh);
+      width: min(94vw, 94vh); height: min(94vw, 94vh);
       border-radius: 50%;
-      background: radial-gradient(ellipse at 35% 35%,
-        rgba(40, 80, 200, 0.18) 0%,
-        rgba(20, 40, 120, 0.12) 40%,
-        rgba(5, 10, 40, 0.08) 70%,
-        transparent 100%
+      background: radial-gradient(ellipse at 38% 35%,
+        rgba(0, 160, 220, 0.07) 0%,
+        rgba(0, 80, 160, 0.04) 45%,
+        transparent 72%
       );
-      box-shadow: 0 0 120px 40px rgba(30, 60, 180, 0.12);
-      pointer-events: none;
-      z-index: 0;
+      box-shadow:
+        0 0 80px 20px rgba(0, 170, 255, 0.06),
+        inset 0 0 60px rgba(0, 120, 200, 0.04);
     }
 
+    /* ── LOADING OVERLAY ── */
     #loading-overlay {
       position: fixed; inset: 0; z-index: 200;
       display: flex; flex-direction: column;
       align-items: center; justify-content: center;
-      background: #060614;
-      transition: opacity 0.8s ease;
+      background: #020c1e;
+      transition: opacity 0.7s ease;
     }
     #loading-overlay.hidden { opacity: 0; pointer-events: none; }
-
     .loader-ring {
-      width: 52px; height: 52px;
-      border: 3px solid rgba(100,160,255,0.15);
-      border-top-color: #64a0ff;
+      width: 48px; height: 48px;
+      border: 2.5px solid rgba(0, 180, 255, 0.12);
+      border-top-color: #00b4ff;
       border-radius: 50%;
-      animation: spin 1s linear infinite;
+      animation: spin 0.9s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
-    .loader-text {
-      margin-top: 18px; color: #7faadd;
-      font-size: 13px; letter-spacing: 0.5px; opacity: 0.8;
+    .loader-text { margin-top: 16px; color: #4db8e8; font-size: 13px; letter-spacing: 0.6px; }
+    .loader-sub  { margin-top: 5px; color: #1e4060; font-size: 11px; }
+
+    /* ── LEGEND (top-right) ── */
+    #legend {
+      position: fixed; top: 16px; right: 16px; z-index: 50;
+      background: rgba(2, 10, 28, 0.82);
+      border: 1px solid rgba(0, 140, 200, 0.2);
+      border-radius: 10px; padding: 10px 14px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
+      font-size: 11px; line-height: 1.8;
+      pointer-events: none;
     }
-    .loader-sub {
-      margin-top: 6px; color: #445577;
-      font-size: 11px;
+    #legend .title { font-size: 10px; font-weight: 600; color: #2a7aaa; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 5px; }
+    .legend-row { display: flex; align-items: center; gap: 7px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .dot.green  { background: #00ff8c; box-shadow: 0 0 6px #00ff8c88; }
+    .dot.yellow { background: #ffd700; box-shadow: 0 0 6px #ffd70088; }
+    .dot.red    { background: #ff3264; box-shadow: 0 0 6px #ff326488; }
+    .dot.blue   { background: #3399ff; box-shadow: 0 0 6px #3399ff88; }
+
+    /* ── HINT (bottom-center) ── */
+    #hint {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      z-index: 50; pointer-events: none;
+      background: rgba(2, 10, 28, 0.75);
+      border: 1px solid rgba(0, 140, 200, 0.18);
+      border-radius: 20px; padding: 7px 18px;
+      font-size: 11.5px; color: #3a7499;
+      backdrop-filter: blur(8px);
+      transition: opacity 0.5s ease;
     }
+    #hint.hidden { opacity: 0; }
+
+    /* ── SELECTED COUNTRY BADGE (top-center) ── */
+    #country-badge {
+      position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+      z-index: 60;
+      background: rgba(0, 30, 60, 0.92);
+      border: 1px solid rgba(0, 200, 255, 0.4);
+      border-radius: 24px; padding: 8px 20px 8px 16px;
+      display: flex; align-items: center; gap: 10px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5), 0 0 16px rgba(0, 200, 255, 0.12);
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      transform: translate(-50%, -12px);
+      white-space: nowrap;
+    }
+    #country-badge.visible {
+      opacity: 1; pointer-events: auto;
+      transform: translate(-50%, 0);
+    }
+    #country-badge .badge-name { font-size: 14px; font-weight: 600; color: #00d4ff; }
+    #country-badge .badge-count { font-size: 11px; color: #3a7a99; background: rgba(0,140,200,0.12); padding: 2px 8px; border-radius: 10px; }
+    #country-badge .badge-close {
+      width: 20px; height: 20px; border-radius: 50%;
+      background: rgba(0,140,200,0.15); border: 1px solid rgba(0,140,200,0.25);
+      cursor: pointer; color: #4ab8d8; font-size: 10px;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.2s;
+    }
+    #country-badge .badge-close:hover { background: rgba(0,200,255,0.25); }
+
+    /* ── INFO PANEL (right drawer on wide / bottom sheet on narrow) ── */
+    #info-panel {
+      position: fixed; z-index: 100;
+      background: rgba(2, 10, 26, 0.95);
+      border: 1px solid rgba(0, 150, 210, 0.22);
+      backdrop-filter: blur(16px);
+      box-shadow: -4px 0 40px rgba(0, 0, 0, 0.6), 0 0 20px rgba(0, 120, 200, 0.08);
+      overflow: hidden;
+      transition: transform 0.38s cubic-bezier(.4,0,.2,1), opacity 0.3s ease;
+      opacity: 0; pointer-events: none;
+    }
+    /* wide screen → right drawer */
+    @media (min-width: 600px) {
+      #info-panel {
+        top: 0; right: 0; bottom: 0; width: 340px;
+        border-radius: 0; border-right: none; border-top: none; border-bottom: none;
+        transform: translateX(100%);
+      }
+      #info-panel.open { transform: translateX(0); opacity: 1; pointer-events: auto; }
+    }
+    /* narrow screen → bottom sheet */
+    @media (max-width: 599px) {
+      #info-panel {
+        left: 0; right: 0; bottom: 0;
+        max-height: 60vh; border-radius: 16px 16px 0 0;
+        border-bottom: none; border-left: none; border-right: none;
+        transform: translateY(100%);
+      }
+      #info-panel.open { transform: translateY(0); opacity: 1; pointer-events: auto; }
+    }
+
+    .panel-header {
+      padding: 18px 18px 14px;
+      border-bottom: 1px solid rgba(0, 140, 200, 0.15);
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    }
+    .panel-header-left { flex: 1; min-width: 0; }
+    .panel-country-name { font-size: 16px; font-weight: 700; color: #00d4ff; letter-spacing: 0.3px; }
+    .panel-meta { margin-top: 4px; font-size: 11px; color: #2a6070; display: flex; gap: 10px; flex-wrap: wrap; }
+    .panel-meta span { display: flex; align-items: center; gap: 4px; }
+    .panel-close {
+      width: 28px; height: 28px; flex-shrink: 0;
+      background: rgba(0,140,200,0.1); border: 1px solid rgba(0,140,200,0.2);
+      border-radius: 50%; cursor: pointer; color: #3a8aaa; font-size: 13px;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+    }
+    .panel-close:hover { background: rgba(0,200,255,0.2); color: #00d4ff; }
+
+    .panel-stats {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 1px; background: rgba(0,140,200,0.1);
+      border-bottom: 1px solid rgba(0,140,200,0.15);
+    }
+    .stat-cell {
+      background: rgba(2,10,26,0.95); padding: 12px 16px; text-align: center;
+    }
+    .stat-val { font-size: 22px; font-weight: 700; color: #00c4f0; }
+    .stat-lbl { font-size: 10px; color: #2a6070; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .panel-list { overflow-y: auto; flex: 1; padding: 10px 0; }
+    .panel-list-title { padding: 8px 18px 4px; font-size: 10px; font-weight: 600; color: #1a5070; text-transform: uppercase; letter-spacing: 0.8px; }
+
+    .ship-item {
+      padding: 12px 18px; cursor: pointer;
+      border-bottom: 1px solid rgba(0,80,130,0.12);
+      transition: background 0.15s;
+      position: relative;
+    }
+    .ship-item:hover { background: rgba(0,140,200,0.06); }
+    .ship-item.highlighted { background: rgba(0,140,200,0.1); border-left: 2px solid #00c4f0; }
+    .ship-row1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+    .ship-id   { font-size: 12px; font-weight: 600; color: #5ab8d8; font-family: monospace; }
+    .ship-status {
+      font-size: 10px; padding: 2px 7px; border-radius: 8px; font-weight: 500; flex-shrink: 0;
+    }
+    .status-transit  { background: rgba(0,160,255,0.12); color: #40a0e0; }
+    .status-delayed  { background: rgba(255,60,90,0.12);  color: #e06070; }
+    .status-delivered{ background: rgba(0,220,130,0.12); color: #40c080; }
+    .ship-route { font-size: 11px; color: #3a7090; display: flex; align-items: center; gap: 5px; }
+    .ship-route .port { color: #5a9ab8; }
+    .ship-arrow { opacity: 0.4; }
+    .risk-bar { height: 2px; background: rgba(0,80,120,0.3); border-radius: 1px; margin-top: 7px; overflow: hidden; }
+    .risk-fill { height: 100%; border-radius: 1px; transition: width 0.4s ease; }
 
     /* deck.gl tooltip override */
     .deck-tooltip {
-      background: rgba(8, 10, 28, 0.94) !important;
-      color: #d8e8ff !important;
-      border: 1px solid rgba(80, 140, 255, 0.3) !important;
-      border-radius: 10px !important;
-      padding: 12px 16px !important;
+      background: rgba(2, 8, 22, 0.95) !important;
+      color: #a8d8f0 !important;
+      border: 1px solid rgba(0, 150, 220, 0.3) !important;
+      border-radius: 10px !important; padding: 10px 14px !important;
       font-family: 'Inter', system-ui, sans-serif !important;
-      font-size: 12px !important;
-      line-height: 1.6 !important;
+      font-size: 12px !important; line-height: 1.6 !important;
       backdrop-filter: blur(10px) !important;
-      box-shadow: 0 8px 32px rgba(0,0,0,0.6) !important;
-      pointer-events: none !important;
+      box-shadow: 0 6px 28px rgba(0,0,0,0.55) !important;
+      pointer-events: none !important; max-width: 240px !important;
     }
   </style>
 </head>
@@ -90,22 +224,55 @@
 
   <div id="loading-overlay">
     <div class="loader-ring"></div>
-    <div class="loader-text">Initializing Globe...</div>
-    <div class="loader-sub">Loading deck.gl &amp; world atlas</div>
+    <div class="loader-text">NeuralRoute Globe</div>
+    <div class="loader-sub">Loading world data...</div>
   </div>
 
-  <!-- Explicit canvas — deck.gl will render into this -->
   <canvas id="deck-canvas"></canvas>
 
-  <!-- deck.gl 8.9.35 standalone (exports deck._GlobeView) -->
+  <!-- Country badge (top-center) -->
+  <div id="country-badge">
+    <div class="badge-name" id="badge-name-text"></div>
+    <div class="badge-count" id="badge-count-text"></div>
+    <div class="badge-close" id="badge-close">✕</div>
+  </div>
+
+  <!-- Legend -->
+  <div id="legend">
+    <div class="title">Risk Level</div>
+    <div class="legend-row"><div class="dot green"></div><span>Low ≤ 40</span></div>
+    <div class="legend-row"><div class="dot yellow"></div><span>Medium ≤ 70</span></div>
+    <div class="legend-row"><div class="dot red"></div><span>High &gt; 70</span></div>
+    <div class="legend-row" style="margin-top:6px;border-top:1px solid rgba(0,80,120,0.2);padding-top:6px">
+      <div class="dot blue"></div><span>Rerouting</span>
+    </div>
+  </div>
+
+  <!-- Interaction hint -->
+  <div id="hint">🌍 Click a country to explore its shipment routes</div>
+
+  <!-- Info panel -->
+  <div id="info-panel">
+    <div class="panel-header">
+      <div class="panel-header-left">
+        <div class="panel-country-name" id="panel-country-name">Country</div>
+        <div class="panel-meta" id="panel-meta"></div>
+      </div>
+      <div class="panel-close" id="panel-close">✕</div>
+    </div>
+    <div class="panel-stats" id="panel-stats"></div>
+    <div class="panel-list">
+      <div class="panel-list-title">Shipment Routes</div>
+      <div id="panel-shipments"></div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
   <script src="https://unpkg.com/deck.gl@8.9.35/dist.min.js"></script>
-  <!-- TopoJSON for world boundaries -->
   <script src="https://unpkg.com/topojson-client@3/dist/topojson-client.min.js"></script>
-  <!-- Firebase compat SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-database-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
-  <!-- Globe Application -->
   <script src="main.js"></script>
 </body>
 </html>
