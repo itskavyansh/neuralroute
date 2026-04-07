@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NeuralRoute Globe</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #060614;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    /* Canvas must be position:absolute and fill the viewport exactly */
+    #deck-canvas {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    /* Globe atmosphere glow behind the canvas */
+    #atmosphere {
+      position: fixed;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(90vw, 90vh);
+      height: min(90vw, 90vh);
+      border-radius: 50%;
+      background: radial-gradient(ellipse at 35% 35%,
+        rgba(40, 80, 200, 0.18) 0%,
+        rgba(20, 40, 120, 0.12) 40%,
+        rgba(5, 10, 40, 0.08) 70%,
+        transparent 100%
+      );
+      box-shadow: 0 0 120px 40px rgba(30, 60, 180, 0.12);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    #loading-overlay {
+      position: fixed; inset: 0; z-index: 200;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      background: #060614;
+      transition: opacity 0.8s ease;
+    }
+    #loading-overlay.hidden { opacity: 0; pointer-events: none; }
+
+    .loader-ring {
+      width: 52px; height: 52px;
+      border: 3px solid rgba(100,160,255,0.15);
+      border-top-color: #64a0ff;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loader-text {
+      margin-top: 18px; color: #7faadd;
+      font-size: 13px; letter-spacing: 0.5px; opacity: 0.8;
+    }
+    .loader-sub {
+      margin-top: 6px; color: #445577;
+      font-size: 11px;
+    }
+
+    /* deck.gl tooltip override */
+    .deck-tooltip {
+      background: rgba(8, 10, 28, 0.94) !important;
+      color: #d8e8ff !important;
+      border: 1px solid rgba(80, 140, 255, 0.3) !important;
+      border-radius: 10px !important;
+      padding: 12px 16px !important;
+      font-family: 'Inter', system-ui, sans-serif !important;
+      font-size: 12px !important;
+      line-height: 1.6 !important;
+      backdrop-filter: blur(10px) !important;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.6) !important;
+      pointer-events: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="atmosphere"></div>
+
+  <div id="loading-overlay">
+    <div class="loader-ring"></div>
+    <div class="loader-text">Initializing Globe...</div>
+    <div class="loader-sub">Loading deck.gl &amp; world atlas</div>
+  </div>
+
+  <!-- Explicit canvas — deck.gl will render into this -->
+  <canvas id="deck-canvas"></canvas>
+
+  <!-- deck.gl 8.9.35 standalone (exports deck._GlobeView) -->
+  <script src="https://unpkg.com/deck.gl@8.9.35/dist.min.js"></script>
+  <!-- TopoJSON for world boundaries -->
+  <script src="https://unpkg.com/topojson-client@3/dist/topojson-client.min.js"></script>
+  <!-- Firebase compat SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
+  <!-- Globe Application -->
+  <script src="main.js"></script>
+</body>
+</html>
