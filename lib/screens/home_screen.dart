@@ -3,7 +3,6 @@ import 'globe_screen.dart';
 import 'copilot_screen.dart';
 import 'dashboard_screen.dart';
 import 'shipment_list_screen.dart';
-import 'package:neuralroute_app/screens/copilot_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
