@@ -1,93 +1,135 @@
 import 'package:flutter/material.dart';
 import '../models/shipment_model.dart';
 import 'shipment_detail_sheet.dart';
+import '../theme/colors.dart';
 
 class ShipmentCard extends StatelessWidget {
   final ShipmentModel shipment;
 
-  const ShipmentCard({
-    Key? key,
-    required this.shipment,
-  }) : super(key: key);
-
-  Color _getRiskColor(double score) {
-    if (score < 40) return Colors.green;
-    if (score <= 70) return Colors.amber;
-    return Colors.red;
-  }
-
-  String _getRiskLabel(double score) {
-    if (score < 40) return 'LOW';
-    if (score <= 70) return 'MEDIUM';
-    return 'HIGH';
-  }
+  const ShipmentCard({Key? key, required this.shipment}) : super(key: key);
 
   void _showDetailSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent, // Making transparent for custom rounded corners in sheet
-      builder: (context) {
-        return ShipmentDetailSheet(shipment: shipment);
-      },
+      backgroundColor: Colors.transparent,
+      builder: (context) => ShipmentDetailSheet(shipment: shipment),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final riskColor = _getRiskColor(shipment.riskScore);
+    final riskColor = AppColors.riskColor(shipment.riskScore);
+    final riskLabel = AppColors.riskLabel(shipment.riskScore);
 
-    return Card(
-      elevation: 2,
-      margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
-      child: InkWell(
-        onTap: () => _showDetailSheet(context),
-        borderRadius: BorderRadius.circular(12.0),
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Material(
+        color: AppColors.bgCard,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: () => _showDetailSheet(context),
+          borderRadius: BorderRadius.circular(16),
+          splashColor: AppColors.primary.withOpacity(0.08),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                // Risk color indicator strip
+                Container(
+                  width: 4,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: riskColor,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        shipment.id,
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          const Icon(Icons.circle,
+                              size: 6, color: AppColors.textMuted),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              '${shipment.origin} → ${shipment.destination}',
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 13,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        shipment.status,
+                        style: TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(
-                      shipment.id,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
+                    // Animated risk score
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0, end: shipment.riskScore),
+                      duration: const Duration(milliseconds: 600),
+                      curve: Curves.easeOut,
+                      builder: (_, val, __) => Text(
+                        val.toInt().toString(),
+                        style: TextStyle(
+                          color: riskColor,
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '${shipment.origin} → ${shipment.destination}',
-                      style: TextStyle(
-                        color: Colors.grey[700],
-                        fontSize: 14,
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: riskColor.withOpacity(0.12),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        riskLabel,
+                        style: TextStyle(
+                          color: riskColor,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 11,
+                          letterSpacing: 0.5,
+                        ),
                       ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 6.0),
-                decoration: BoxDecoration(
-                  color: riskColor.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(16.0),
-                ),
-                child: Text(
-                  _getRiskLabel(shipment.riskScore),
-                  style: TextStyle(
-                    color: riskColor,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-            ],
+                const SizedBox(width: 4),
+                const Icon(Icons.chevron_right,
+                    color: AppColors.textMuted, size: 18),
+              ],
+            ),
           ),
         ),
       ),
