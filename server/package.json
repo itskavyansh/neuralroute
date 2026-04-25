@@ -1,0 +1,15 @@
+{
+  "name": "neuralroute-copilot-server",
+  "version": "1.0.0",
+  "description": "Backend proxy for NeuralRoute AI Copilot",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^4.22.1",
+    "node-fetch": "^2.7.0"
+  }
+}

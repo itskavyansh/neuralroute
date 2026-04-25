@@ -9,13 +9,14 @@ class ChatMessage {
 }
 
 class CopilotScreen extends StatefulWidget {
-  const CopilotScreen({Key? key}) : super(key: key);
+  const CopilotScreen({super.key});
 
   @override
   State<CopilotScreen> createState() => _CopilotScreenState();
 }
 
-class _CopilotScreenState extends State<CopilotScreen> {
+class _CopilotScreenState extends State<CopilotScreen>
+    with TickerProviderStateMixin {
   final CopilotService _copilotService = CopilotService();
   final TextEditingController _textController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
@@ -26,7 +27,8 @@ class _CopilotScreenState extends State<CopilotScreen> {
   void initState() {
     super.initState();
     _messages.add(ChatMessage(
-      text: '👋 Hello! I\'m your AI Co-Pilot.\nAsk me anything about your shipments.',
+      text:
+          '👋 Hello! I\'m your AI Co-Pilot.\nAsk me anything about your shipments.',
       isUser: false,
     ));
   }
@@ -62,17 +64,21 @@ class _CopilotScreenState extends State<CopilotScreen> {
     _scrollToBottom();
 
     try {
+      print('Sending message: $userText');
       final response = await _copilotService.sendMessage(userText);
+      print('AI response: ${response.text}');
+
       if (mounted) {
         setState(() {
           _messages.add(ChatMessage(text: response.text, isUser: false));
         });
       }
     } catch (e) {
+      print('Chat error: $e');
       if (mounted) {
         setState(() {
           _messages.add(ChatMessage(
-            text: 'Something went wrong. Please try again.',
+            text: 'Unable to connect to AI. Please try again.',
             isUser: false,
           ));
         });
@@ -105,7 +111,8 @@ class _CopilotScreenState extends State<CopilotScreen> {
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
       decoration: const BoxDecoration(
         color: AppColors.bgSurface,
-        border: Border(bottom: BorderSide(color: AppColors.border, width: 0.5)),
+        border:
+            Border(bottom: BorderSide(color: AppColors.border, width: 0.5)),
       ),
       child: Row(
         children: [
@@ -120,33 +127,43 @@ class _CopilotScreenState extends State<CopilotScreen> {
               ),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(Icons.auto_awesome, color: Colors.white, size: 20),
+            child:
+                const Icon(Icons.auto_awesome, color: Colors.white, size: 20),
           ),
           const SizedBox(width: 12),
-          const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'AI Co-Pilot',
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'AI Co-Pilot',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-              ),
-              Text(
-                'Powered by Gemini',
-                style: TextStyle(color: AppColors.textMuted, fontSize: 12),
-              ),
-            ],
-          ),
-          const Spacer(),
-          Container(
-            width: 8,
-            height: 8,
-            decoration: const BoxDecoration(
-              color: AppColors.riskSafe,
-              shape: BoxShape.circle,
+                Row(
+                  children: [
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        color: _isLoading
+                            ? const Color(0xFFF59E0B)
+                            : AppColors.riskSafe,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      _isLoading ? 'Thinking…' : 'Online — Powered by Gemini',
+                      style: const TextStyle(
+                          color: AppColors.textMuted, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
         ],
@@ -197,13 +214,13 @@ class _CopilotScreenState extends State<CopilotScreen> {
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.15),
+              color: Colors.black.withValues(alpha: 0.15),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
           ],
         ),
-        child: Text(
+        child: SelectableText(
           message.text,
           style: const TextStyle(
             color: AppColors.textPrimary,
@@ -221,9 +238,9 @@ class _CopilotScreenState extends State<CopilotScreen> {
       child: Container(
         margin: const EdgeInsets.only(top: 6, bottom: 6),
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           color: AppColors.bgCard,
-          borderRadius: const BorderRadius.only(
+          borderRadius: BorderRadius.only(
             topLeft: Radius.circular(18),
             topRight: Radius.circular(18),
             bottomRight: Radius.circular(18),
@@ -232,25 +249,32 @@ class _CopilotScreenState extends State<CopilotScreen> {
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
-          children: List.generate(3, (i) {
-            return TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0.3, end: 1.0),
-              duration: Duration(milliseconds: 500 + i * 150),
-              builder: (_, val, __) => Opacity(
-                opacity: val,
-                child: Container(
-                  margin: EdgeInsets.only(right: i < 2 ? 4 : 0),
-                  width: 7,
-                  height: 7,
-                  decoration: const BoxDecoration(
-                    color: AppColors.textMuted,
-                    shape: BoxShape.circle,
+          children: [
+            const Text(
+              'AI is thinking',
+              style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+            ),
+            const SizedBox(width: 8),
+            ...List.generate(3, (i) {
+              return TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0.3, end: 1.0),
+                duration: Duration(milliseconds: 500 + i * 150),
+                builder: (_, val, __) => Opacity(
+                  opacity: val,
+                  child: Container(
+                    margin: EdgeInsets.only(right: i < 2 ? 4 : 0),
+                    width: 7,
+                    height: 7,
+                    decoration: const BoxDecoration(
+                      color: AppColors.textMuted,
+                      shape: BoxShape.circle,
+                    ),
                   ),
                 ),
-              ),
-              onEnd: () => setState(() {}),
-            );
-          }),
+                onEnd: () => setState(() {}),
+              );
+            }),
+          ],
         ),
       ),
     );
@@ -268,20 +292,25 @@ class _CopilotScreenState extends State<CopilotScreen> {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         itemCount: chips.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        separatorBuilder: (_, _a) => const SizedBox(width: 8),
         itemBuilder: (context, i) => GestureDetector(
-          onTap: () => _sendMessage(chips[i]),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              color: AppColors.bgCard,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Text(
-              chips[i],
-              style: const TextStyle(
-                  color: AppColors.primaryLight, fontSize: 13),
+          onTap: _isLoading ? null : () => _sendMessage(chips[i]),
+          child: AnimatedOpacity(
+            opacity: _isLoading ? 0.4 : 1.0,
+            duration: const Duration(milliseconds: 200),
+            child: Container(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.bgCard,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Text(
+                chips[i],
+                style: const TextStyle(
+                    color: AppColors.primaryLight, fontSize: 13),
+              ),
             ),
           ),
         ),
@@ -301,9 +330,12 @@ class _CopilotScreenState extends State<CopilotScreen> {
           Expanded(
             child: TextField(
               controller: _textController,
+              enabled: !_isLoading,
               style: const TextStyle(color: AppColors.textPrimary),
               decoration: InputDecoration(
-                hintText: 'Ask about shipments…',
+                hintText: _isLoading
+                    ? 'Waiting for AI response…'
+                    : 'Ask about shipments…',
                 hintStyle: const TextStyle(color: AppColors.textMuted),
                 filled: true,
                 fillColor: AppColors.bgCard,
@@ -314,34 +346,55 @@ class _CopilotScreenState extends State<CopilotScreen> {
                   borderSide: BorderSide.none,
                 ),
               ),
-              onSubmitted: _sendMessage,
+              onSubmitted: _isLoading ? null : _sendMessage,
               textInputAction: TextInputAction.send,
             ),
           ),
           const SizedBox(width: 10),
           GestureDetector(
-            onTap: () => _sendMessage(_textController.text),
+            onTap: _isLoading
+                ? null
+                : () => _sendMessage(_textController.text),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               width: 46,
               height: 46,
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [AppColors.primary, AppColors.primaryLight],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
+                gradient: _isLoading
+                    ? LinearGradient(
+                        colors: [
+                          AppColors.primary.withValues(alpha: 0.4),
+                          AppColors.primaryLight.withValues(alpha: 0.4),
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      )
+                    : const LinearGradient(
+                        colors: [AppColors.primary, AppColors.primaryLight],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
                 borderRadius: BorderRadius.circular(23),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.primary.withOpacity(0.4),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
+                boxShadow: _isLoading
+                    ? []
+                    : [
+                        BoxShadow(
+                          color: AppColors.primary.withValues(alpha: 0.4),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
               ),
-              child: const Icon(Icons.send_rounded,
-                  color: Colors.white, size: 20),
+              child: _isLoading
+                  ? const Padding(
+                      padding: EdgeInsets.all(13),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white70,
+                      ),
+                    )
+                  : const Icon(Icons.send_rounded,
+                      color: Colors.white, size: 20),
             ),
           ),
         ],
